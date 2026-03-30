@@ -1,0 +1,79 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores user preferences and basic info.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Unique user ID from Firebase Auth" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "subscriptionStatus": { "type": "string", "enum": ["free", "pro", "whale"] },
+        "isSubscribedToNewsletter": { "type": "boolean" }
+      },
+      "required": ["uid", "email"]
+    },
+    "WatchlistItem": {
+      "title": "Watchlist Item",
+      "description": "A symbol the user is tracking.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Owner of the watchlist item" },
+        "symbol": { "type": "string" },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "symbol"]
+    },
+    "AnalysisLog": {
+      "title": "Analysis Log",
+      "description": "Logs every analysis result and its associated data.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "symbol": { "type": "string" },
+        "timeframe": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "price": { "type": "number" },
+        "action": { "type": "string" },
+        "confidence": { "type": "number" },
+        "score": { "type": "number" },
+        "oracles": { "type": "object" },
+        "stressTest": { "type": "object" },
+        "tradePlan": { "type": "object" },
+        "data": { "type": "array", "description": "The OHLCV data used for this analysis" }
+      },
+      "required": ["uid", "symbol", "timeframe", "timestamp", "action"]
+    },
+    "NewsletterSubscriber": {
+      "title": "Newsletter Subscriber",
+      "description": "A user who has subscribed to the daily Sorcerer's Reasoning newsletter.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "subscribedAt": { "type": "string", "format": "date-time" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["email", "subscribedAt", "active"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "UserProfile",
+      "description": "User profile document"
+    },
+    "/users/{uid}/watchlist/{symbol}": {
+      "schema": "WatchlistItem",
+      "description": "User's tracked symbols"
+    },
+    "/analysis_logs/{logId}": {
+      "schema": "AnalysisLog",
+      "description": "Global logs of all analyses performed."
+    },
+    "/subscribers/{email}": {
+      "schema": "NewsletterSubscriber",
+      "description": "Daily newsletter subscribers"
+    }
+  }
+}

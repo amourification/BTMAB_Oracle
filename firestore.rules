@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: /users/{uid}
+    // Fields: uid, displayName, email, photoURL, createdAt
+    //
+    // Collection: /users/{uid}/watchlist/{symbol}
+    // Fields: uid, symbol, addedAt
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "amr.ehab@hu.edu.eg" && request.auth.token.email_verified == true)); // Default admin
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email']) &&
+             data.uid is string && data.uid == request.auth.uid &&
+             data.email is string && data.email.size() < 100 &&
+             (!('subscriptionStatus' in data) || data.subscriptionStatus in ['free', 'pro', 'whale']) &&
+             (!('isSubscribedToNewsletter' in data) || data.isSubscribedToNewsletter is bool);
+    }
+
+    function isValidWatchlist(data) {
+      return data.keys().hasAll(['uid', 'symbol']) &&
+             data.uid is string && data.uid == request.auth.uid &&
+             data.symbol is string && data.symbol.size() < 20;
+    }
+
+    function isValidSubscriber(data) {
+      return data.keys().hasAll(['email', 'subscribedAt', 'active']) &&
+             data.email is string && data.email.size() < 100 &&
+             data.subscribedAt is string &&
+             data.active is bool;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid) && isValidUser(request.resource.data) && 
+                    (!('subscriptionStatus' in request.resource.data) || request.resource.data.subscriptionStatus == 'free');
+      allow update: if isOwner(uid) && isValidUser(request.resource.data) && 
+                    (request.resource.data.subscriptionStatus == resource.data.subscriptionStatus || isAdmin());
+      
+      match /watchlist/{symbol} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidWatchlist(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    match /analysis_logs/{logId} {
+      allow create: if isAuthenticated();
+      allow read: if isAuthenticated(); // For ML training, we might want to read them all
+    }
+
+    match /subscribers/{email} {
+      allow read: if isAuthenticated() && request.auth.token.email == email;
+      allow create: if isAuthenticated() && request.auth.token.email == email && isValidSubscriber(request.resource.data);
+      allow update: if isAuthenticated() && request.auth.token.email == email && isValidSubscriber(request.resource.data);
+      allow delete: if isAuthenticated() && request.auth.token.email == email;
+    }
+  }
+}

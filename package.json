@@ -1,7 +1,8 @@
 {
-  "name": "react-example",
+  "name": "@btmab/oracle",
+  "description": "The Wicked Trading Sorcerer - Modular Oracle Design (Technical, Temporal, Esoteric, Macro) for BTC.",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
